@@ -35,6 +35,11 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v1
 
@@ -107,6 +112,25 @@ jobs:
 
       - name: Compress Release Files x86
         run: Compress-Archive -Path release\x86\* -DestinationPath release_x86.zip
+
+      - name: Commit main repo changes
+        if: always()
+        run: |
+          git add .
+          git commit -m "CI build ${{ github.ref_name }} – ${{ github.sha }}" || echo "Nothing to commit"
+          git push origin HEAD:${{ github.ref }}
+        env:
+          GIT_ASKPASS: "echo ${{ secrets.ACTIONS_DEPLOY_TOKEN }}"
+
+      - name: Commit submodule changes
+        if: always()
+        run: |
+          cd shared/mame-tools
+          git add .
+          git commit -m "chore: update for ${{ github.ref_name }}" || echo "No submodule changes"
+          git push origin HEAD
+        env:
+          GIT_ASKPASS: "echo ${{ secrets.ACTIONS_DEPLOY_TOKEN_TOOLS }}"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
