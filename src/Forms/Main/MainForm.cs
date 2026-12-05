@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using ArcadeDatabaseSdk.Net48.Common;
 using ArcadeDatabaseSdk.Net48.Services;
 using MAME_Shrink.Common.Cache;
 using MAME_Shrink.Common.Cache.SnapshotCache;
@@ -1556,7 +1557,7 @@ public partial class MainForm : Form
         }
     }
 
-    private async Task<Image> GetGameSnapshotImage(string? romset, CancellationToken cancellationToken = default)
+    private async Task<Image> GetGameSnapshotImage(string romset, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(romset))
         {
@@ -1578,7 +1579,7 @@ public partial class MainForm : Form
         }
 
         // Tento con i dati in cache
-        var file = _snapshotsCache.GetByKey(romset!);
+        var file = _snapshotsCache.GetByKey(romset);
         if (file is not null)
             return Image.FromFile(file.FilePath);
 
@@ -1589,7 +1590,7 @@ public partial class MainForm : Form
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var imageStream = await DownloadService.GetCurrentIngameFile(romset!, cancellationToken);
+                var imageStream = await MameMachinesService.GetMediaStreamAsync(romset, MameMachineEntityType.IngameImage, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 var image = ImageHelper.ConvertStreamToImage(imageStream);
                 _snapshotsCache.Add(romset!, image);
